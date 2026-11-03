@@ -1,0 +1,4 @@
+{% extends 'base.html.twig' %}
+{% block title %}Редактирование фильтра{% endblock %}
+{% block body %}<a href="{{ path('app_publications') }}">← Лента</a><div class="page-heading"><h1>Редактирование фильтра</h1></div>
+<section class="card">{% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}<form method="post"><input type="hidden" name="_token" value="{{ csrf_token('filter_edit_' ~ set.id) }}"><label for="filter-name">Название</label><input id="filter-name" name="name" value="{{ set.name }}" required maxlength="120"><div class="filters">{% include 'crm/filter_fields.html.twig' with {prefix:'filters['} %}</div><button>Сохранить фильтр</button></form></section>{% endblock %}

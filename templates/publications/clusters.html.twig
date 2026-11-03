@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block title %}Кластеры{% endblock %}
+{% block body %}
+<div class="page-heading toolbar"><h1>Кластеры <span class="count">{{ count }}</span></h1><a href="{{ path('app_publications') }}">Все публикации</a></div>
+<form method="post" action="{{ path('app_clusters_rebuild') }}"><input type="hidden" name="_token" value="{{ csrf_token('clusters_rebuild') }}"><button>Перегруппировать автоматически</button></form>
+<section class="card section-gap"><table><thead><tr><th>Кластер</th><th>Публикаций</th><th>Создан</th></tr></thead><tbody>{% for row in rows %}<tr><td><a href="{{ path('app_cluster_show', {id: row.id}) }}">{{ row.title ?: ('Кластер ' ~ row.id) }}</a></td><td>{{ row.members }}</td><td>{{ row.created_at|date('d.m.Y H:i', app.user.timezone) }}</td></tr>{% else %}<tr><td colspan="3">Совпадающие материалы пока не сгруппированы.</td></tr>{% endfor %}</tbody></table></section>
+{% include 'publications/pagination.html.twig' %}
+{% endblock %}

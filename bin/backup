@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/production-common.sh"
+require_production_env
+if [[ $# != 0 ]]; then
+    echo 'Использование: bash bin/backup' >&2
+    exit 1
+fi
+
+backup_dir="$production_state_dir/backups"
+mkdir -p "$backup_dir"
+backup_tmp=$(mktemp "$backup_dir/.postgres-XXXXXXXX.dump")
+trap 'rm -f -- "$backup_tmp"' EXIT
+
+# This reads only this Compose project's database, through its local Unix socket.
+production_compose exec -T database sh -c \
+    'exec pg_dump --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --format=custom --no-owner --no-acl' \
+    > "$backup_tmp"
+test -s "$backup_tmp"
+production_compose exec -T database pg_restore --list < "$backup_tmp" > /dev/null
+backup_file="$backup_dir/postgres-$(date -u +%Y%m%dT%H%M%SZ)-$$.dump"
+mv -- "$backup_tmp" "$backup_file"
+echo "Резервная копия PostgreSQL: $backup_file"

@@ -1,0 +1,6 @@
+{% use 'form_div_layout.html.twig' %}
+{% block checkbox_row %}<div class="checkbox-row">{{ form_widget(form) }}{{ form_label(form) }}{{ form_errors(form) }}{{ form_help(form) }}</div>{% endblock %}
+{% block radio_row %}<div class="checkbox-row">{{ form_widget(form) }}{{ form_label(form) }}{{ form_errors(form) }}{{ form_help(form) }}</div>{% endblock %}
+{% block choice_widget_expanded %}<div {{ block('widget_container_attributes') }}>{% for child in form %}<div class="checkbox-row">{{ form_widget(child) }}{{ form_label(child) }}{{ form_errors(child) }}</div>{% endfor %}</div>{% endblock %}
+
+{% block form_help %}{% endblock %}

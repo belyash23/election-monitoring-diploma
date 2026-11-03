@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}VK · Управление{% endblock %}
+{% block body %}
+<a href="{{ path('admin') }}">← Управление</a>
+<div class="page-heading"><h1>Интеграция VK</h1></div>
+<section class="card profile-card">{{ form(form) }}</section>
+<section class="card section-gap"><h2>Статистика запросов</h2>
+<form method="get" class="toolbar"><label>С <input type="date" name="from" value="{{ from }}" required></label><label>По <input type="date" name="to" value="{{ to }}" required></label><button>Показать</button><a href="{{ path('admin_integration') }}">Текущий месяц</a></form>
+<p>Внешних запросов: <strong>{{ totals.outer_calls }}</strong> · execute: <strong>{{ totals.execute_calls }}</strong> · вложенных вызовов: <strong>{{ totals.nested_calls }}</strong> · ошибок вложенных вызовов: {{ totals.nested_failures }} · внешних ответов с ошибками: {{ totals.errors }}.</p>
+<p class="muted">Это число обращений, а не расчёт списанной квоты. Месячный бюджет не ограничивается приложением.</p>
+<table><thead><tr><th>Метод</th><th>Вызовов</th><th>Среднее, мс</th></tr></thead><tbody>{% for method in methods %}<tr><td>{{ method.method }}</td><td>{{ method.calls }}</td><td>{{ method.duration }}</td></tr>{% else %}<tr><td colspan="3">В этом периоде запросов нет.</td></tr>{% endfor %}</tbody></table>
+<h3>Последние 100 обращений за период</h3><table><thead><tr><th>Время</th><th>Метод</th><th>HTTP</th><th>Результат</th><th>Код VK</th><th>мс</th><th>Вложенных / ошибок</th></tr></thead><tbody>{% for log in logs %}<tr><td>{{ log.attempted_at|date('d.m H:i:s', app.user.timezone) }}</td><td>{{ log.method }}</td><td>{{ log.http_status ?: '—' }}</td><td>{{ log.result }}</td><td>{{ log.api_code ?: '—' }}</td><td>{{ log.duration_ms }}</td><td>{{ log.nested_calls }} / {{ log.nested_failures }}</td></tr>{% endfor %}</tbody></table></section>
+<section class="card section-gap"><h2>Последние 50 заданий</h2><table><thead><tr><th>ID</th><th>Тип</th><th>Состояние</th><th>Попыток</th><th>Найдено</th><th>Безопасная ошибка</th></tr></thead><tbody>{% for task in tasks %}<tr><td>{{ task.id }}</td><td>{{ task.kind }}</td><td>{{ task.state }}</td><td>{{ task.attempts }}</td><td>{{ task.found_count }}</td><td>{{ task.error_kind ?: '—' }} {{ task.api_code }}</td></tr>{% else %}<tr><td colspan="6">Заданий нет.</td></tr>{% endfor %}</tbody></table></section>
+<section class="card section-gap"><h2>Очередь ошибок · до 50 сообщений</h2>
+{% for message in failed %}<div class="toolbar"><span>{{ message.kind }} · сообщение {{ message.id }}{% if message.tasks %} · задания {{ message.tasks|join(', ') }}{% endif %}</span>{% if message.retryable %}<form method="post" action="{{ path('admin_failed_retry', {id: message.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('failed_retry_' ~ message.id) }}"><button>Повторить</button></form>{% endif %}</div>{% else %}<p>Сообщений об ошибках нет.</p>{% endfor %}</section>
+{% endblock %}

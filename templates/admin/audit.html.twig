@@ -1,0 +1,3 @@
+{% extends 'base.html.twig' %}
+{% block title %}Журнал действий{% endblock %}
+{% block body %}<a href="{{ path('admin') }}">← Управление</a><div class="page-heading"><h1>Журнал действий <span class="count">{{ page.total }}</span></h1></div><section class="card table-card"><table><thead><tr><th>Время</th><th>Инициатор</th><th>Действие</th><th>ID объекта</th></tr></thead><tbody>{% for entry in page.items %}<tr><td>{{ entry.createdAt|date('d.m.Y H:i',app.user.timezone) }}</td><td>{{ entry.actorLabel }}</td><td>{{ entry.action }}</td><td>{{ entry.subjectId ?: '—' }}</td></tr>{% else %}<tr><td colspan="4">Действий пока нет.</td></tr>{% endfor %}</tbody></table></section>{% include 'shared/pagination.html.twig' %}{% endblock %}

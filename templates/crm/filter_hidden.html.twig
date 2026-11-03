@@ -1,0 +1,1 @@
+{% for key,value in filters %}{% set field = query|default(false) ? key : 'filters[' ~ key ~ ']' %}{% if value is iterable %}<input type="hidden" name="{{ field }}[]" value="">{% for choice in value %}<input type="hidden" name="{{ field }}[]" value="{{ choice }}">{% endfor %}{% else %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endif %}{% endfor %}

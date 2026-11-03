@@ -1,0 +1,72 @@
+# Use through bash bin/production-compose or bash bin/deploy.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-production-app: &production-app
+  image: ${COMPOSE_PROJECT_NAME}-app:production
+  build:
+    context: .
+    target: app
+    args:
+      INSTALL_DEV: '0'
+  entrypoint: [sh, /app/docker/production-entrypoint.sh]
+  environment:
+    DEFAULT_URI: https://monitoring.belyash.space
+    TELEGRAM_DEMO: '0'
+    SYMFONY_TRUSTED_PROXIES: ${SYMFONY_TRUSTED_PROXIES:-private_ranges}
+    SYMFONY_TRUSTED_HEADERS: x-forwarded-for,x-forwarded-proto,x-forwarded-port
+    SYMFONY_TRUSTED_HOSTS: '^monitoring\.belyash\.space$'
+  logging: *logging
+  stop_grace_period: 2m
+
+services:
+  database:
+    logging: *logging
+    stop_grace_period: 1m
+
+  redis:
+    logging: *logging
+    stop_grace_period: 1m
+
+  migrate:
+    <<: *production-app
+
+  app:
+    <<: *production-app
+    command: [php-fpm]
+
+  worker:
+    <<: *production-app
+
+  scheduler:
+    <<: *production-app
+
+  web:
+    image: ${COMPOSE_PROJECT_NAME}-web:production
+    build:
+      context: .
+      target: web
+      args:
+        INSTALL_DEV: '0'
+    # Requires Compose >= 2.24.4. Never publish the backend on a public interface.
+    ports: !override
+      - '127.0.0.1:${HTTP_PORT:-8080}:80'
+    healthcheck:
+      test: [CMD, wget, -q, --spider, '--header=Host: monitoring.belyash.space', http://127.0.0.1/login]
+      start_period: 20s
+    logging: *logging
+
+# Managed explicitly by bin/deploy, outside the lifecycle of Compose down -v.
+volumes:
+  database_data:
+    external: true
+    name: ${COMPOSE_PROJECT_NAME}_database_data
+  redis_data:
+    external: true
+    name: ${COMPOSE_PROJECT_NAME}_redis_data
+  app_sessions:
+    external: true
+    name: ${COMPOSE_PROJECT_NAME}_app_sessions

@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+{% block title %}Telegram-уведомления{% endblock %}
+{% block body %}
+<h1>Telegram-уведомления</h1>
+{% if not configured %}<p class="notice">Администратор ещё не настроил Telegram-бота.</p>{% endif %}
+<section class="card" data-telegram-status-url="{{ path('app_telegram_status') }}"><h2>Настройка уведомлений</h2>
+<p data-telegram-state {{ not connected?'hidden':'' }}>{{ connected ? 'Подключён чат …' ~ subscription.chat_id|slice(-4) ~ '.' : '' }}</p>
+<div data-telegram-connect {{ connected?'hidden':'' }}>{% if code %}{% if demo %}<form method="post" id="telegram-demo-form" action="{{ path('app_telegram_demo_claim') }}" hidden><input type="hidden" name="_token" value="{{ csrf_token('telegram_demo_claim') }}"><input type="hidden" name="code" value="{{ code }}"></form><a href="#" data-submit-form="telegram-demo-form">Начать получать уведомления</a>{% else %}<a href="https://t.me/{{ bot }}?start={{ code }}" target="_blank" rel="noopener noreferrer">Начать получать уведомления</a>{% endif %}{% endif %}</div>
+<div data-telegram-connected {{ not connected?'hidden':'' }}><form method="post" action="{{ path('app_telegram_disconnect') }}" id="telegram-disconnect-form" hidden data-confirm="Отключить Telegram и отменить ожидающие уведомления?"><input type="hidden" name="_token" value="{{ csrf_token('telegram_disconnect') }}"></form><a href="#" data-submit-form="telegram-disconnect-form" class="text-danger">Отключить Telegram</a></div>
+</section>
+<section class="card section-gap"><h2>Расписание</h2>{{ form_start(form) }}{{ form_widget(form) }}<span class="autosave-status" role="status"></span>{{ form_end(form) }}</section>
+{% if connected %}<section class="card section-gap"><h2>Сводка по запросу</h2><form method="post" action="{{ path('app_telegram_summary') }}" id="telegram-summary-form" hidden><input type="hidden" name="nonce" value="{{ nonce }}"><input type="hidden" name="_token" value="{{ csrf_token('telegram_summary_' ~ nonce) }}"></form><a href="#" data-submit-form="telegram-summary-form">Запросить сводку</a></section>{% endif %}
+{% endblock %}

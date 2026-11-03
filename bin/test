@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+# This script only operates on the dedicated Symfony test database.
+export APP_ENV=test
+export APP_DEBUG=1
+php bin/console doctrine:database:create --if-not-exists --no-interaction
+php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console doctrine:schema:validate
+php bin/console lint:container
+php bin/console lint:twig templates
+php bin/console lint:yaml config
+vendor/bin/phpunit "$@"

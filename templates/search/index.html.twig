@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+{% block title %}Субъекты · Мониторинг{% endblock %}
+{% block body %}
+<div class="page-heading toolbar"><div><h1>Субъекты <span class="count">{{ page.total }}</span></h1></div><a class="button" href="{{ path('app_entity_new') }}">Создать субъекта</a></div>
+<form method="get" class="filters card entity-search"><div><label for="entity-query">Название</label><input name="q" id="entity-query" value="{{ app.request.query.get('q') }}" maxlength="200"></div><button type="submit">Найти</button></form>
+<section class="card table-card"><table><thead><tr><th>Субъект</th><th>Состояние</th><th>Действия</th></tr></thead><tbody>{% for entity in page.items %}<tr><td><a href="{{ path('app_entity_show', {id: entity.id}) }}">{{ entity.name }}</a></td><td>{{ entity.active ? 'Включён' : 'Отключён' }}</td><td><div class="row-actions"><a href="{{ path('app_entity_edit', {id: entity.id}) }}">Настроить</a>{% include 'shared/delete_link.html.twig' with {url:path('app_entity_delete',{id:entity.id}),label:'Удалить субъекта «' ~ entity.name ~ '»'} only %}</div></td></tr>{% else %}<tr><td colspan="3" class="empty">Пока нет субъектов.</td></tr>{% endfor %}</tbody></table></section>{% include 'shared/pagination.html.twig' %}
+{% endblock %}

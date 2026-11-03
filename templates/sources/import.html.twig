@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block title %}Импорт источников · Мониторинг{% endblock %}
+{% block body %}
+<a href="{{ path('app_sources') }}">← Источники</a><div class="page-heading"><h1>Импорт CSV</h1></div>
+<section class="card profile-card"><p>Обязательный столбец: <code>url</code>. Необязательные: <code>type,tags,name</code>. Тип — произвольный текст; теги разделяйте символом <code>|</code>.</p><p><a href="{{ path('app_sources_import_template') }}">Скачать пример CSV</a></p>{{ form_start(form) }}{{ form_widget(form) }}<button type="submit">Импортировать</button>{{ form_end(form) }}</section>
+
+<section class="card table-card section-gap"><h2>История импорта</h2><table><thead><tr><th>Дата</th><th>Добавлено</th><th>Дубликатов</th><th>Ошибок</th></tr></thead><tbody>{% for run in page.items %}<tr><td><a href="{{ path('app_sources_import_show', {id: run.id}) }}">{{ run.createdAt|date('d.m.Y H:i', app.user.timezone) }}</a></td><td>{{ run.added }}</td><td>{{ run.duplicates }}</td><td>{{ run.errors }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Импортов пока нет.</td></tr>{% endfor %}</tbody></table></section>{% include 'shared/pagination.html.twig' %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{% if entry.availability in ['deleted','missing'] %}<span class="badge text-danger">Удалён</span>{% else %}<span class="badge">Доступен</span>{% endif %}
+{% if entry.edited_at %}<span class="badge">Редактировался · {{ entry.edited_at|date('d.m.Y H:i',app.user.timezone) }}</span>{% endif %}

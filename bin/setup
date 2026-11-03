@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+if [ ! -f .env.local ]; then
+    app_secret=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    db_password=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    cat > .env.local <<EOF
+APP_ENV=prod
+APP_SECRET=$app_secret
+POSTGRES_PASSWORD=$db_password
+DEFAULT_URI=http://localhost:8080
+HTTP_PORT=8080
+EOF
+    echo 'Создан .env.local с локальными секретами.'
+fi
+docker compose --env-file .env.local up -d --build --wait

@@ -1,0 +1,7 @@
+<nav class="pagination" aria-label="Страницы списка">
+{% set params=app.request.attributes.get('_route_params')|merge(app.request.query.all) %}
+{% if page.number > 1 %}<a rel="prev" href="{{ path(app.request.attributes.get('_route'),params|merge({page:page.number-1})) }}">← Предыдущая</a>{% endif %}
+<span>Страница {{ page.number }} из {{ page.pages }} · Записей: {{ page.total }}</span>
+{% if page.number < page.pages %}<a rel="next" href="{{ path(app.request.attributes.get('_route'),params|merge({page:page.number+1})) }}">Следующая →</a>{% endif %}
+<form method="get" class="page-size-form">{% for key,value in app.request.query.all %}{% if key not in ['page','page_size'] %}{% if value is iterable %}<input type="hidden" name="{{ key }}[]" value="">{% for item in value %}<input type="hidden" name="{{ key }}[]" value="{{ item }}">{% endfor %}{% else %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endif %}{% endfor %}<label for="page-size">На странице</label><select id="page-size" name="page_size">{% for size in [10,25,30,50,100] %}<option {{ size == page.size ? 'selected' : '' }}>{{ size }}</option>{% endfor %}</select><button>Показать</button></form>
+</nav>

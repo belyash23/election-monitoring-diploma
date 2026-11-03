@@ -1,0 +1,3 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ editing ? 'Редактирование пользователя' : 'Новый пользователь' }}{% endblock %}
+{% block body %}<a href="{{ path('admin_users') }}">← Пользователи</a><div class="page-heading"><h1>{{ editing ? 'Редактирование пользователя' : 'Новый пользователь' }}</h1></div><section class="card profile-card">{{ form_start(form) }}{{ form_widget(form) }}<button>Сохранить</button>{{ form_end(form) }}</section>{% endblock %}

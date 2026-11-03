@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ title }} · Мониторинг{% endblock %}
+{% block body %}
+<a href="{{ back }}">← Назад</a>
+<div class="page-heading"><h1>{{ title }}</h1></div>
+<section class="card profile-card">
+    {{ form_start(form) }}{{ form_widget(form) }}
+    <button type="submit">Сохранить</button>
+    {{ form_end(form) }}
+</section>
+{% endblock %}

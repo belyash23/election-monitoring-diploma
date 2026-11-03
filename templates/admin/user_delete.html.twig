@@ -1,0 +1,2 @@
+{% extends 'base.html.twig' %}
+{% block body %}<a href="{{ path('admin_users') }}">← Пользователи</a><div class="page-heading"><h1>Удаление пользователя</h1></div><section class="card"><p>Удалить пользователя {{ account.email }} и его данные?</p><form method="post"><input type="hidden" name="_token" value="{{ csrf_token('user_delete_' ~ account.id) }}"><button>Удалить пользователя</button></form></section>{% endblock %}

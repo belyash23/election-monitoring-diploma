@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+{% block title %}Публикации{% endblock %}
+{% block body %}
+<div class="page-heading toolbar"><h1>Публикации <span class="count">{{ count }}</span></h1><a href="{{ path('app_clusters') }}">Кластеры</a></div>
+<section class="card"><table><thead><tr><th>Публикация</th><th>Опубликована</th><th>Найдена</th><th>Группа</th><th>Действия</th></tr></thead><tbody>{% for row in rows %}<tr data-publication-id="{{ row.id }}"><td><a href="{{ path('app_publication_show', {id: row.id}) }}">{{ row.owner_id }}_{{ row.external_id }}</a></td><td>{{ row.published_at|date('d.m.Y H:i', app.user.timezone) }}</td><td>{{ row.first_seen_at|date('d.m.Y H:i', app.user.timezone) }}</td><td>{% if row.cluster_id %}<a href="{{ path('app_cluster_show', {id: row.cluster_id}) }}">Кластер {{ row.cluster_id }}</a>{% else %}Отдельная публикация{% endif %}</td><td>{% include 'shared/delete_link.html.twig' with {url:path('app_publication_delete',{id:row.id,list:'all'}),label:'Удалить публикацию ' ~ row.id} only %}</td></tr>{% else %}<tr><td colspan="5">Публикаций пока нет. Настройте источники и ключевые слова.</td></tr>{% endfor %}</tbody></table></section>
+{% include 'publications/pagination.html.twig' %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ entry.name }} · Источники{% endblock %}
+{% block body %}
+{% set demo = entry.source.identityKey starts with 'demo:' %}
+<a href="{{ path('app_sources') }}">← Реестр источников</a>
+<div class="page-heading toolbar"><div><h1>{{ entry.name }}</h1>{% if not demo %}<a href="{{ entry.source.url }}" rel="noopener noreferrer" target="_blank">{{ entry.source.url }} ↗</a>{% endif %}</div><a class="button" href="{{ path('app_source_edit', {id: entry.id}) }}">Настроить источник</a></div>
+<div class="columns"><section class="card"><h2>Сведения</h2><dl><dt>Тип</dt><dd>{{ entry.type ?: '—' }}</dd><dt>Теги</dt><dd>{{ entry.tags|join(', ') ?: 'Не указаны' }}</dd><dt>VK ID</dt><dd>{{ demo ? 'Не связан с VK' : (entry.source.vkId ?: 'Будет определён при проверке VK') }}</dd><dt>Группы</dt><dd>{% for group in entry.groups %}<a href="{{ path('app_sources', {group: group.id}) }}">{{ group.name }}</a>{% if not loop.last %}, {% endif %}{% else %}Нет групп{% endfor %}</dd></dl></section>
+<section class="card"><h2>Мониторинг</h2><p><span class="badge source-state-{{ entry.technicalStatus }}">{{ entry.statusLabel }}</span></p><dl><dt>Последняя успешная проверка</dt><dd>{{ entry.lastSuccessfulAt ? entry.lastSuccessfulAt|date('d.m.Y H:i', app.user.timezone) : 'Ещё не выполнялась' }}</dd><dt>Следующая проверка</dt><dd>{{ entry.nextCheckAt ? entry.nextCheckAt|date('d.m.Y H:i', app.user.timezone) : 'Не назначена' }}</dd></dl>{% if entry.technicalError %}<p class="notice danger">{{ entry.technicalError }}</p>{% endif %}<form method="post" action="{{ path('app_source_toggle', {id: entry.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('source_toggle_' ~ entry.id) }}"><button type="submit">{{ entry.monitoringEnabled ? 'Приостановить мониторинг' : 'Включить мониторинг' }}</button></form></section></div>
+<section class="card section-gap"><h2>Ключевые слова</h2><ul>{% for alias in aliases %}<li><a href="{{ path('app_entity_show',{id:alias.entity_id,_fragment:'keyword-' ~ alias.id}) }}">{{ alias.expression }}</a><small> · {{ alias.entity_name }}</small></li>{% else %}<li>Нет ключевых слов.</li>{% endfor %}</ul></section>
+<p><a class="text-danger" href="{{ path('app_source_delete',{id:entry.id}) }}">Удалить</a></p>
+{% endblock %}

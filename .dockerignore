@@ -1,0 +1,13 @@
+.git
+.idea
+.agents
+.aws
+.codex
+.deploy
+.env.local
+.env.local.php
+.env.*.local
+vendor
+var
+.phpunit.cache
+task.txt

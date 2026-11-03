@@ -1,0 +1,6 @@
+framework:
+    rate_limiter:
+        vk_api:
+            policy: sliding_window
+            limit: '%env(int:VK_REQUESTS_PER_SECOND)%'
+            interval: '1 second'

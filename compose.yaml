@@ -1,0 +1,129 @@
+name: election-monitoring
+
+x-app: &app
+  image: election-monitoring:local
+  build:
+    context: .
+    target: app
+  environment: &environment
+    APP_ENV: prod
+    APP_DEBUG: '0'
+    APP_SECRET: ${APP_SECRET:?Generate .env.local using bin/setup}
+    DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
+    DATABASE_URL: postgresql://monitor:${POSTGRES_PASSWORD:?Generate .env.local using bin/setup}@database:5432/monitor?serverVersion=17&charset=utf8
+    REDIS_URL: redis://redis:6379
+    MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+    LOCK_DSN: redis://redis:6379/2
+    VK_ACCESS_TOKEN: ${VK_ACCESS_TOKEN:-}
+    TELEGRAM_DEMO: ${TELEGRAM_DEMO:-0}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+    VK_API_VERSION: ${VK_API_VERSION:-5.199}
+    VK_REQUESTS_PER_SECOND: ${VK_REQUESTS_PER_SECOND:-1}
+  volumes:
+    - app_sessions:/app/var/sessions
+
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: monitor
+      POSTGRES_USER: monitor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local using bin/setup}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U monitor -d monitor']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: [php, bin/console, doctrine:migrations:migrate, --no-interaction, --allow-no-migration]
+    depends_on:
+      database:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: election-monitoring-web:local
+    build:
+      context: .
+      target: web
+    ports:
+      - '${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80'
+    depends_on:
+      - app
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/login]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: [php, bin/console, messenger:consume, async, --time-limit=3600, --memory-limit=192M, --no-debug]
+    environment:
+      <<: *environment
+      MESSENGER_CONSUMER_NAME: vk-worker-1
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app
+    command: [php, bin/console, messenger:consume, scheduler_monitoring, --time-limit=3600, --memory-limit=192M, --no-debug]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  test:
+    <<: *app
+    profiles: [test]
+    environment:
+      <<: *environment
+      APP_ENV: test
+      APP_DEBUG: '1'
+    command: [sh, bin/test]
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+volumes:
+  database_data:
+  redis_data:
+  app_sessions:

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Профиль · Мониторинг{% endblock %}
+{% block body %}
+<div class="page-heading"><h1>Профиль</h1></div>
+<section class="card profile-card">
+    {{ form_start(form) }}
+    {{ form_widget(form) }}
+    <button type="submit">Сохранить</button>
+    {{ form_end(form) }}
+</section>
+<p><a href="{{ path('app_telegram') }}">Настроить Telegram-уведомления →</a></p>
+{% endblock %}

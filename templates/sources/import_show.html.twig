@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+{% block title %}Результат импорта · Мониторинг{% endblock %}
+{% block body %}
+<a href="{{ path('app_sources_import') }}">← Импорт CSV</a><div class="page-heading"><h1>Результат импорта</h1></div>
+<section class="card"><dl class="import-summary"><dt>Добавлено источников</dt><dd data-count="added">{{ run.added }}</dd><dt>Пропущено дубликатов</dt><dd data-count="duplicates">{{ run.duplicates }}</dd><dt>Ошибочных записей</dt><dd data-count="errors">{{ run.errors }}</dd></dl><a href="{{ path('app_sources') }}">Открыть реестр источников →</a></section>
+{% if run.errorDetails %}<section class="card table-card section-gap"><h2>Ошибки</h2>{% if run.errors > 100 %}<p>Показаны первые 100 ошибок.</p>{% endif %}<table><thead><tr><th>Запись CSV</th><th>Причина</th></tr></thead><tbody>{% for error in run.errorDetails %}<tr><td>{{ error.row }}</td><td>{{ error.message }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% endblock %}

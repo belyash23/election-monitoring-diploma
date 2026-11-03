@@ -1,0 +1,76 @@
+parameters:
+    default_consumer: worker-1
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Identity/Entity/'
+            - '../src/Workspace/Entity/'
+            - '../src/Audit/Entity/'
+            - '../src/Sources/Entity/'
+            - '../src/Sources/Value/'
+            - '../src/Sources/Form/SourceInput.php'
+            - '../src/Search/Entity/'
+            - '../src/Search/Value/'
+            - '../src/Shared/Pagination/'
+            - '../src/Integration/Entity/'
+            - '../src/Integration/Value/'
+            - '../src/Integration/Message/'
+            - '../src/Crm/Entity/'
+            - '../src/Crm/Value/'
+            - '../src/Publications/Entity/'
+            - '../src/Publications/Value/'
+            - '../src/Publications/Message/'
+            - '../src/Notifications/Entity/'
+            - '../src/Notifications/Value/'
+            - '../src/Notifications/Message/'
+            - '../src/Kernel.php'
+
+    vk.http:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', create]
+        arguments:
+            - {timeout: 15, max_duration: 30, max_redirects: 0, buffer: false}
+    App\Integration\Provider\SourceProviderInterface: '@App\Integration\Provider\VkSourceProvider'
+
+    telegram.http:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', create]
+        arguments:
+            - {timeout: 8, max_duration: 12, max_redirects: 0, buffer: false}
+    App\Notifications\Channel\NotificationChannelInterface: '@App\Notifications\Channel\TelegramNotificationChannel'
+
+    integration.redis:
+        class: Redis
+        factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', createConnection]
+        arguments: ['%env(REDIS_URL)%']
+        calls:
+            - [setOption, [!php/const Redis::OPT_SERIALIZER, !php/const Redis::SERIALIZER_PHP]]
+    App\Integration\Transport\ListableFailedTransport:
+        decorates: messenger.transport.failed
+        arguments:
+            $inner: '@App\Integration\Transport\ListableFailedTransport.inner'
+
+when@test:
+    services:
+        telegram.http:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            factory: null
+            arguments: []
+        App\Notifications\Service\TelegramConfiguration:
+            autowire: true
+            arguments:
+                $token: ''
+                $username: ''
+                $demoMode: false
+        vk.http:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            factory: null
+            arguments: []
+        App\Integration\Service\VkConfiguration:
+            autowire: true
+            arguments:
+                $token: ''

@@ -1,0 +1,23 @@
+framework:
+    messenger:
+        failure_transport: failed
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    consumer: '%env(default:default_consumer:MESSENGER_CONSUMER_NAME)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
+            failed:
+                dsn: '%env(REDIS_URL)%/failed'
+        routing:
+            'App\Shared\Message\AsyncMessageInterface': async
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

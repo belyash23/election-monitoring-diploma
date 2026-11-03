@@ -1,0 +1,3 @@
+{% extends 'base.html.twig' %}
+{% block title %}Редактирование записи{% endblock %}
+{% block body %}<h1>{{ entry.kind == 'note' ? 'Изменить заметку' : 'Изменить комментарий' }}</h1><section class="card">{{ form(form) }}</section>{% endblock %}

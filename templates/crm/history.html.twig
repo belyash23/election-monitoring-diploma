@@ -1,0 +1,3 @@
+{% extends 'base.html.twig' %}
+{% block title %}История комментария{% endblock %}
+{% block body %}<h1>История комментария {{ entry.id }}</h1>{% for revision in revisions %}<article class="card section-gap"><h2>Версия {{ revision.revision }} · {{ revision.created_at|date('d.m.Y H:i',app.user.timezone) }}</h2><p class="preserve-lines">{{ revision.body is null ? 'Комментарий удалён.' : revision.body }}</p></article>{% else %}<p>История отсутствует.</p>{% endfor %}{% endblock %}

@@ -1,0 +1,65 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        mapping_types:
+            jsonb: jsonb
+        profiling_collect_backtrace: '%kernel.debug%'
+        logging: false
+        profiling: false
+    orm:
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        auto_mapping: false
+        mappings:
+            Identity:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Entity'
+                prefix: 'App\Identity\Entity'
+            Workspace:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Workspace/Entity'
+                prefix: 'App\Workspace\Entity'
+            Audit:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Audit/Entity'
+                prefix: 'App\Audit\Entity'
+            Sources:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Sources/Entity'
+                prefix: 'App\Sources\Entity'
+            Search:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Search/Entity'
+                prefix: 'App\Search\Entity'
+            Integration:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Integration/Entity'
+                prefix: 'App\Integration\Entity'
+            Crm:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Crm/Entity'
+                prefix: 'App\Crm\Entity'
+            Notifications:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Notifications/Entity'
+                prefix: 'App\Notifications\Entity'
+            Publications:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Publications/Entity'
+                prefix: 'App\Publications\Entity'
+when@test:
+    doctrine:
+        dbal:
+            dbname_suffix: '_test'
+            profiling: false
+            profiling_collect_backtrace: false

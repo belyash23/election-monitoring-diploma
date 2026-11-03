@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/production-common.sh"
+
+case "${1:-}" in
+    --help|-h)
+        echo 'Использование: bash bin/deploy [--init]'
+        echo '--init: только создать .env.prod.local; без сборки и запуска.'
+        exit 0
+        ;;
+    --init|'') ;;
+    *) echo 'Неизвестный аргумент. См. bash bin/deploy --help.' >&2; exit 1 ;;
+esac
+[[ $# -le 1 ]] || { echo 'Слишком много аргументов.' >&2; exit 1; }
+
+for required_command in docker flock od sed tr mktemp; do
+    command -v "$required_command" > /dev/null || {
+        echo "Не найдена команда $required_command." >&2
+        exit 1
+    }
+done
+docker compose version > /dev/null
+docker info > /dev/null
+
+mkdir -p "$production_state_dir"
+exec 9> "$production_state_dir/deploy.lock"
+flock -n 9 || { echo 'Другой деплой этого проекта уже выполняется.' >&2; exit 1; }
+
+if [[ ! -f "$PROD_ENV_FILE" ]]; then
+    if docker volume inspect "${PROD_PROJECT_NAME}_database_data" > /dev/null 2>&1; then
+        echo "Том БД уже существует, но $PROD_ENV_FILE отсутствует. Восстановите файл секретов из копии." >&2
+        exit 1
+    fi
+    app_secret=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    db_password=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    env_tmp=$(mktemp "${PROD_ENV_FILE}.XXXXXXXX")
+    trap 'rm -f -- "$env_tmp"' EXIT
+    sed -e "s/__GENERATE_APP_SECRET__/$app_secret/" \
+        -e "s/__GENERATE_POSTGRES_PASSWORD__/$db_password/" \
+        .env.prod.example > "$env_tmp"
+    mv -- "$env_tmp" "$PROD_ENV_FILE"
+    trap - EXIT
+    echo "Создан $PROD_ENV_FILE со случайными секретами."
+fi
+chmod 600 "$PROD_ENV_FILE"
+if [[ "${1:-}" == '--init' ]]; then
+    echo "При необходимости заполните токены в $PROD_ENV_FILE, затем выполните bash bin/deploy."
+    exit 0
+fi
+if placeholder_lines=$(sed -n '/=__GENERATE_/p' "$PROD_ENV_FILE") && [[ -n "$placeholder_lines" ]]; then
+    echo "В $PROD_ENV_FILE остались шаблонные секреты. Укажите случайные значения." >&2
+    exit 1
+fi
+
+phase='проверка конфигурации'
+trap 'code=$?; echo "Деплой прерван: $phase (код $code). Исправьте причину и повторите bash bin/deploy. Автоматический откат БД не выполняется." >&2; exit "$code"' ERR
+production_compose config --quiet
+
+phase='сборка образов (работающее приложение пока доступно)'
+echo "$phase"
+production_compose build --pull app web
+
+for volume in database_data redis_data app_sessions; do
+    docker volume create "${PROD_PROJECT_NAME}_$volume" > /dev/null
+done
+phase='запуск PostgreSQL и Redis'
+# Do not upgrade/recreate an existing database or Redis during an app release.
+production_compose up -d --no-deps --no-recreate --wait --wait-timeout 120 database redis
+
+phase='остановка приложения и фоновых обработчиков'
+echo 'Начало короткого простоя: остановка HTTP и фоновых задач.'
+production_compose stop --timeout 120 web app worker scheduler
+
+phase='резервное копирование PostgreSQL'
+bash bin/backup
+
+phase='миграции и проверка схемы'
+# Always run migrations; a previously completed migrate container is not reused.
+production_compose run --rm --no-deps migrate
+production_compose run --rm --no-deps app php bin/console doctrine:schema:validate --no-interaction
+
+phase='запуск новой версии и проверка HTTP'
+production_compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app web worker scheduler
+production_compose exec -T web wget -q --spider \
+    '--header=Host: monitoring.belyash.space' http://127.0.0.1/login
+production_compose ps
+echo 'Деплой завершён. Публичный адрес после настройки DNS/Nginx/TLS: https://monitoring.belyash.space'

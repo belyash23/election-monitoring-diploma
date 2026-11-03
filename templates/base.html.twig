@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Мониторинг публикаций{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+<script src="{{ asset('scripts/app.js') }}" defer></script>
+</head>
+<body data-tag-url="{{ path('app_source_tag_create') }}" data-tag-token="{{ csrf_token('source_tag_create') }}">
+<header class="header">
+    <a class="brand" href="{{ path('app_home') }}">Мониторинг агитации</a>
+    {% if app.user %}
+        <nav aria-label="Основная навигация">
+            <a href="{{ path('app_sources') }}">Источники</a>
+            <a href="{{ path('app_entities') }}">Субъекты</a>
+            <a href="{{ path('app_publications') }}">Лента</a>
+            <a href="{{ path('app_profile') }}">Профиль</a>
+            {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}">Управление</a>{% endif %}
+            <form action="{{ path('app_logout') }}" method="post" class="inline-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                <button type="submit" class="link-button">Выйти</button>
+            </form>
+        </nav>
+    {% endif %}
+</header>
+<main class="container">
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}<div class="notice {{ type }}" role="status">{{ message }}</div>{% endfor %}
+    {% endfor %}
+    {% block body %}{% endblock %}
+</main>
+
+</body>
+</html>

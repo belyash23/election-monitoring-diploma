@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+{% block title %}Пользователи{% endblock %}
+{% block body %}
+<a href="{{ path('admin') }}">← Управление</a>
+<div class="page-heading toolbar"><h1>Пользователи <span class="count">{{ page.total }}</span></h1><a class="button" href="{{ path('admin_user_new') }}">Добавить пользователя</a></div>
+<section class="card table-card"><table><thead><tr><th>Пользователь</th><th>Роли</th><th>Состояние</th><th>Часовой пояс</th><th>Действия</th></tr></thead><tbody>
+{% for account in page.items %}<tr><td>{{ account.displayName }}<small>{{ account.email }}</small></td><td>{{ 'ROLE_ADMIN' in account.roles ? 'Администратор' : 'Пользователь' }}</td><td>{{ account.active ? 'Активен' : 'Отключён' }}</td><td>{{ account.timezone }}</td><td><a href="{{ path('admin_user_edit',{id:account.id}) }}">Изменить</a> · <a href="{{ path('admin_user_delete',{id:account.id}) }}">Удалить</a></td></tr>{% endfor %}
+</tbody></table></section>{% include 'shared/pagination.html.twig' %}
+{% endblock %}

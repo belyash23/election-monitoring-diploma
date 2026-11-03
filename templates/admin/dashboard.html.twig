@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Управление{% endblock %}
+{% block body %}
+<div class="page-heading"><h1>Управление</h1></div>
+<div class="columns">
+<section class="card"><h2><a href="{{ path('admin_users') }}">Пользователи</a></h2><p>Учётные записи, права доступа и часовые пояса.</p></section>
+<section class="card"><h2><a href="{{ path('admin_audit') }}">Журнал действий</a></h2><p>История административных изменений.</p></section>
+<section class="card"><h2><a href="{{ path('admin_integration') }}">Интеграция VK</a></h2><p>Параметры обработки и статистика запросов.</p></section>
+</div>
+{% endblock %}

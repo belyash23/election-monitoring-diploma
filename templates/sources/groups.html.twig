@@ -1,0 +1,6 @@
+{% extends 'base.html.twig' %}
+{% block title %}Группы источников · Мониторинг{% endblock %}
+{% block body %}
+<a href="{{ path('app_sources') }}">← Источники</a><div class="page-heading toolbar"><h1>Группы источников</h1><a class="button" href="{{ path('app_source_group_new') }}">Создать группу</a></div><p class="muted">Источник может входить в несколько групп. При добавлении в группу к нему применяются все ключевые слова, привязанные к этой группе.</p>
+<section class="card table-card"><table><thead><tr><th>Группа</th><th>Источников</th><th>Действия</th></tr></thead><tbody>{% for group in page.items %}<tr><td><a href="{{ path('app_sources', {group: group.id}) }}">{{ group.name }}</a></td><td>{{ group.members|length }}</td><td><a href="{{ path('app_source_group_edit', {id: group.id}) }}">Настроить</a> · <a href="{{ path('app_source_group_delete', {id: group.id}) }}">Удалить</a></td></tr>{% else %}<tr><td colspan="3" class="empty">Пока нет групп.</td></tr>{% endfor %}</tbody></table></section>{% include 'shared/pagination.html.twig' %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}Авторизация · Мониторинг{% endblock %}
+{% block body %}
+<section class="card login-card">
+    <h1>Авторизация</h1>
+    {% if error %}<div class="notice danger" role="alert">Не удалось войти. Проверьте email и пароль или обратитесь к администратору.</div>{% endif %}
+    <form method="post" action="{{ path('app_login') }}">
+        <label for="username">Email</label>
+        <input id="username" name="_username" type="email" value="{{ last_username }}" autocomplete="username" maxlength="180" required autofocus>
+        <label for="password">Пароль</label>
+        <input id="password" name="_password" type="password" autocomplete="current-password" required>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button type="submit">Войти</button>
+    </form>
+</section>
+{% endblock %}

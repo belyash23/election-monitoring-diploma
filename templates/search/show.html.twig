@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ entity.name }} · Субъекты{% endblock %}
+{% block body %}
+<a href="{{ path('app_entities') }}">← Субъекты</a><div class="page-heading toolbar"><h1>{{ entity.name }}</h1><a href="{{ path('app_entity_edit',{id:entity.id}) }}">Настроить субъект</a></div>{% if entity.description %}<p class="preserve-lines">{{ entity.description }}</p>{% endif %}
+<h2>Ключевые слова</h2>
+<section class="card table-card"><div class="table-scroll"><table class="keyword-table"><thead><tr><th>Ключевое слово</th><th>Точное совпадение</th><th>Включено</th><th>Все источники</th><th>Источники</th><th>Группы</th><th>Действия</th></tr></thead><tbody>
+{% for alias in page.items %}{% set form=keywordForms[alias.id] %}{% set formId=form.vars.id %}<tr id="keyword-{{ alias.id }}" data-keyword-id="{{ alias.id }}">
+<td>{{ form_start(form,{attr:{id:formId,'data-autosave':'keyword','data-json-autosave':'true'}}) }}{{ form_errors(form) }}{{ form_widget(form._token) }}{{ form_end(form,{render_rest:false}) }}{{ form_widget(form.expression,{attr:{form:formId,'aria-label':'Ключевое слово'}}) }}<span class="autosave-status" role="status"></span></td>
+<td>{{ form_widget(form.exactMatch,{attr:{form:formId,'aria-label':'Точное совпадение'}}) }}</td><td>{{ form_widget(form.active,{attr:{form:formId,'aria-label':'Ключевое слово включено'}}) }}</td><td>{{ form_widget(form.subscription.allSources,{attr:{form:formId,'aria-label':'Все мои источники'}}) }}</td>
+<td>{{ form_widget(form.subscription.sources,{attr:{form:formId,'data-search':'true','aria-label':'Источники'}}) }}</td><td>{{ form_widget(form.subscription.groups,{attr:{form:formId,'data-search':'true','aria-label':'Группы'}}) }}</td>
+<td><button type="submit" form="{{ formId }}" class="no-js-submit">Сохранить</button><a class="text-danger" href="{{ path('app_alias_delete',{id:alias.id}) }}">Удалить</a></td></tr>
+{% else %}<tr><td colspan="7" class="empty">Ключевых слов пока нет.</td></tr>{% endfor %}
+</tbody></table></div></section>{% include 'shared/pagination.html.twig' %}
+<section class="card section-gap" id="keyword-new"><h2>Добавить ключевое слово</h2>{{ form_start(newKeywordForm) }}{{ form_widget(newKeywordForm) }}<button>Добавить ключевое слово</button>{{ form_end(newKeywordForm) }}</section>
+<p><a class="text-danger" href="{{ path('app_entity_delete',{id:entity.id}) }}">Удалить субъекта</a></p>
+{% endblock %}

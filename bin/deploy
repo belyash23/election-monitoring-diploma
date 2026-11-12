@@ -81,6 +81,6 @@ production_compose run --rm --no-deps app php bin/console doctrine:schema:valida
 phase='запуск новой версии и проверка HTTP'
 production_compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app web worker scheduler
 production_compose exec -T web wget -q --spider \
-    '--header=Host: monitoring.belyash.space' http://127.0.0.1/login
+    '--header=Host: election-monitoring.ru' http://127.0.0.1/login
 production_compose ps
-echo 'Деплой завершён. Публичный адрес после настройки DNS/Nginx/TLS: https://monitoring.belyash.space'
+echo 'Деплой завершён. Публичный адрес после настройки DNS/Nginx/TLS: https://election-monitoring.ru'

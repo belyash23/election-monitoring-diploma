@@ -2,7 +2,7 @@
 # If HTTP_PORT changes, update proxy_pass here as well.
 server {
     listen 80;
-    server_name monitoring.belyash.space;
+    server_name election-monitoring.ru;
     client_max_body_size 10m;
 
     location / {

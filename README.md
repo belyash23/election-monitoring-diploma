@@ -6,7 +6,7 @@
 
 ## Production
 
-Для `https://monitoring.belyash.space` за Nginx на сервере: [подготовка сервера, первый запуск и обновления](docs/deployment.md).
+Для `https://election-monitoring.ru` за Nginx на сервере: [подготовка сервера, первый запуск и обновления](docs/deployment.md).
 
 ```bash
 bash bin/deploy --init # один раз: создать .env.prod.local и заполнить токены

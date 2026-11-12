@@ -1,10 +1,47 @@
-# Production: monitoring.belyash.space
+# Production: election-monitoring.ru
 
 Схема: Интернет → установленный на сервере Nginx (HTTPS) → `127.0.0.1:8080` → контейнер web → PHP-FPM. PostgreSQL, Redis, worker и scheduler работают в Docker. Порты PostgreSQL, Redis и PHP-FPM на хост не публикуются.
 
+## Смена домена на существующем сервере
+
+Основной адрес приложения — `https://election-monitoring.ru` (без `www`). Если сервер остаётся прежним, используется существующее окружение `election-monitoring-prod` с той же БД и пользователями. Сохранить прежние `.env.prod.local`, имя Compose-проекта и тома.
+
+1. В DNS нового домена задать `A` для `@` на публичный IPv4 действующего VPS. Не использовать адрес парковки домена. `AAAA` нужна только при рабочем IPv6 этого VPS. Проверить разрешение имени через внешний DNS, например `dig @1.1.1.1 election-monitoring.ru A +short`.
+2. Получить на сервере обновлённый код и выполнить из того же каталога проекта:
+
+   ```bash
+   git pull --ff-only
+   bash bin/deploy
+   curl --noproxy '*' -I -H 'Host: election-monitoring.ru' http://127.0.0.1:8080/login
+   ```
+
+   Новый домен задан в `DEFAULT_URI`, списке доверенных хостов Symfony и обеих HTTP-проверках. Deploy сам создаёт резервную копию перед миграциями. Повторная инициализация секретов и создание администратора для смены домена не требуются.
+
+3. Один раз подключить отдельный HTTP-блок Nginx для нового домена. Для используемого на сервере каталога `conf.d`, если конфигурации для нового домена ещё нет:
+
+   ```bash
+   sudo install -m 644 docker/nginx-proxy.conf.example /etc/nginx/conf.d/election-monitoring.conf
+   sudo nginx -t && sudo systemctl reload nginx
+   curl --noproxy '*' -I --resolve election-monitoring.ru:80:127.0.0.1 http://election-monitoring.ru/login
+   ```
+
+   При изменённом `HTTP_PORT` сначала исправить `proxy_pass` в примере на тот же порт. Применение HTTP-примера рассчитано на первый запуск нового домена: после добавления TLS редактировать существующий server block, сохраняя его TLS-настройки. Внешний запрос `http://election-monitoring.ru/login` также должен доходить до нового блока. Локальный запрос через `--resolve` проверяет только Nginx на сервере, а не публичный DNS и доступность извне.
+
+4. После восстановления публичного HTTP выпустить отдельный сертификат для нового домена:
+
+   ```bash
+   sudo certbot --nginx --cert-name election-monitoring.ru -d election-monitoring.ru --redirect
+   sudo certbot renew --cert-name election-monitoring.ru --dry-run
+   curl -I https://election-monitoring.ru/login
+   ```
+
+   Certbot требует корректный DNS и доступность порта 80 извне. Сертификат для прежнего домена не покрывает новый. Если старый домен заблокирован регистратором, HTTP-редирект со старого адреса недоступен до восстановления его DNS. Настройки и сертификат старого сайта можно убрать отдельно после успешной проверки нового; конфигурации других сайтов сохраняются.
+
+На новом домене войти повторно: браузер хранит cookie отдельно для каждого домена. Пользователи и их пароли сохраняются в существующей БД. Обновить закладки и ссылки, опубликованные вручную. Если нужен также `www.election-monitoring.ru`, отдельно настроить его DNS, Nginx, сертификат и допустимые хосты Symfony; текущая конфигурация рассчитана на основной домен без `www`.
+
 ## Подготовка сервера
 
-1. Создать DNS-запись `A` для `monitoring.belyash.space`, указывающую на публичный IPv4 сервера. `AAAA` добавлять только при настроенном IPv6 этого сервера. Если запись уже есть, проверить её адрес.
+1. Создать DNS-запись `A` для `election-monitoring.ru`, указывающую на публичный IPv4 сервера. `AAAA` добавлять только при настроенном IPv6 этого сервера. Если запись уже есть, проверить её адрес.
 2. Установить Docker Engine и Docker Compose **2.24.4 или новее** (используется `!override`). Нужны также Git, Bash и `flock` из util-linux. PHP, Composer и PostgreSQL на хосте не нужны. Пользователь деплоя должен иметь доступ к Docker; не делать Docker socket общедоступным. Доступ к Docker фактически даёт права root.
 3. Обеспечить входящие TCP 80/443 и исходящий HTTPS для образов, Composer, VK и Telegram. Порт 8080 открывать наружу не нужно. Проверить, что `127.0.0.1:8080` свободен; при необходимости изменить `HTTP_PORT` в `.env.prod.local` **и** `proxy_pass` в конфигурации Nginx.
 4. Выбрать каталог, например `/srv/election-monitoring`, доступный на запись пользователю деплоя. Запускать установку, обновления и cron от одного пользователя. Проверить свободное место: на диске одновременно находятся текущие/новые образы, данные БД/Redis и резервные копии.
@@ -36,8 +73,8 @@ bash bin/production-compose exec app php bin/console app:create-admin admin@exam
 Пример находится в [`docker/nginx-proxy.conf.example`](../docker/nginx-proxy.conf.example). Он относится к **Nginx на хосте**, а не к Nginx внутри приложения. Для Debian/Ubuntu с `sites-available`:
 
 ```bash
-sudo install -m 644 docker/nginx-proxy.conf.example /etc/nginx/sites-available/monitoring.belyash.space
-sudo ln -s /etc/nginx/sites-available/monitoring.belyash.space /etc/nginx/sites-enabled/monitoring.belyash.space
+sudo install -m 644 docker/nginx-proxy.conf.example /etc/nginx/sites-available/election-monitoring.ru
+sudo ln -s /etc/nginx/sites-available/election-monitoring.ru /etc/nginx/sites-enabled/election-monitoring.ru
 sudo nginx -t
 sudo systemctl reload nginx
 ```
@@ -47,7 +84,7 @@ sudo systemctl reload nginx
 Установить Certbot с плагином Nginx подходящим для ОС способом, затем, когда DNS указывает на сервер и порт 80 доступен:
 
 ```bash
-sudo certbot --nginx -d monitoring.belyash.space --redirect
+sudo certbot --nginx -d election-monitoring.ru --redirect
 sudo certbot renew --dry-run
 ```
 
@@ -58,12 +95,12 @@ Nginx передаёт Host и заменяет заголовки `X-Forwarded-
 Проверка:
 
 ```bash
-curl -I -H 'Host: monitoring.belyash.space' http://127.0.0.1:8080/login
-curl -I https://monitoring.belyash.space/login
+curl -I -H 'Host: election-monitoring.ru' http://127.0.0.1:8080/login
+curl -I https://election-monitoring.ru/login
 bash bin/production-compose ps
 ```
 
-Открыть `https://monitoring.belyash.space`, войти и проверить создание/редактирование записи. Подключение внешних интеграций проверять отдельно с реальными токенами.
+Открыть `https://election-monitoring.ru`, войти и проверить создание/редактирование записи. Подключение внешних интеграций проверять отдельно с реальными токенами.
 
 ## Обновление после git pull
 
